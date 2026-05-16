@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dao.AttendanceWarningDao">
+
+    <sql id="Base_Column_List">
+        a.id as id
+        ,a.stat_date as statDate
+        ,a.yuangong_id as yuangongId
+        ,a.warning_type as warningType
+        ,a.warning_level as warningLevel
+        ,a.warning_desc as warningDesc
+        ,a.create_time as createTime
+    </sql>
+
+    <sql id="Common_Where">
+        <where>
+            <if test="params.startDate != null and params.startDate != ''">
+                <![CDATA[ and a.stat_date >= #{params.startDate} ]]>
+            </if>
+            <if test="params.endDate != null and params.endDate != ''">
+                <![CDATA[ and a.stat_date <= #{params.endDate} ]]>
+            </if>
+            <if test="params.bumenTypes != null and params.bumenTypes != ''">
+                and y.bumen_types = #{params.bumenTypes}
+            </if>
+            <if test="params.warningType != null and params.warningType != ''">
+                and a.warning_type = #{params.warningType}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectWarningListView" parameterType="map" resultType="com.entity.view.AttendanceWarningView">
+        SELECT
+        <include refid="Base_Column_List" />
+        ,y.yuangong_uuid_number as yuangongUuidNumber
+        ,y.yuangong_name as yuangongName
+        ,y.bumen_types as bumenTypes
+        ,IFNULL(d.index_name,'未分配部门') as bumenName
+        FROM attendance_warning a
+        LEFT JOIN yuangong y ON a.yuangong_id = y.id
+        LEFT JOIN dictionary d ON d.dic_code = 'bumen_types' AND d.code_index = y.bumen_types
+        <include refid="Common_Where" />
+        ORDER BY a.stat_date DESC,
+        CASE a.warning_level WHEN '高' THEN 1 WHEN '中' THEN 2 ELSE 3 END,
+        a.create_time DESC
+    </select>
+
+    <select id="selectDepartmentRank" parameterType="map" resultType="java.util.HashMap">
+        SELECT
+        IFNULL(d.index_name,'未分配部门') as name,
+        IFNULL(y.bumen_types,0) as code,
+        COUNT(*) as value,
+        COUNT(DISTINCT a.yuangong_id) as employeeCount
+        FROM attendance_warning a
+        LEFT JOIN yuangong y ON a.yuangong_id = y.id
+        LEFT JOIN dictionary d ON d.dic_code = 'bumen_types' AND d.code_index = y.bumen_types
+        <include refid="Common_Where" />
+        GROUP BY y.bumen_types, d.index_name
+        ORDER BY value DESC, employeeCount DESC
+    </select>
+
+    <select id="selectWarningTypeDistribution" parameterType="map" resultType="java.util.HashMap">
+        SELECT
+        a.warning_type as name,
+        COUNT(*) as value
+        FROM attendance_warning a
+        LEFT JOIN yuangong y ON a.yuangong_id = y.id
+        <include refid="Common_Where" />
+        GROUP BY a.warning_type
+        ORDER BY value DESC
+    </select>
+
+    <select id="selectWarningLevelDistribution" parameterType="map" resultType="java.util.HashMap">
+        SELECT
+        a.warning_level as name,
+        COUNT(*) as value
+        FROM attendance_warning a
+        LEFT JOIN yuangong y ON a.yuangong_id = y.id
+        <include refid="Common_Where" />
+        GROUP BY a.warning_level
+        ORDER BY CASE a.warning_level WHEN '高' THEN 1 WHEN '中' THEN 2 ELSE 3 END
+    </select>
+
+    <select id="selectProfileBase" parameterType="map" resultType="java.util.HashMap">
+        SELECT
+        a.yuangong_id as yuangongId,
+        a.warning_level as warningLevel
+        FROM attendance_warning a
+        LEFT JOIN yuangong y ON a.yuangong_id = y.id
+        <include refid="Common_Where" />
+    </select>
+
+    <select id="selectProfileCardBase" parameterType="map" resultType="com.entity.view.AttendanceWarningView">
+        SELECT
+        <include refid="Base_Column_List" />
+        ,y.yuangong_uuid_number as yuangongUuidNumber
+        ,y.yuangong_name as yuangongName
+        ,y.bumen_types as bumenTypes
+        ,IFNULL(d.index_name,'未分配部门') as bumenName
+        FROM attendance_warning a
+        LEFT JOIN yuangong y ON a.yuangong_id = y.id
+        LEFT JOIN dictionary d ON d.dic_code = 'bumen_types' AND d.code_index = y.bumen_types
+        <include refid="Common_Where" />
+        ORDER BY
+        CASE a.warning_level WHEN '高' THEN 1 WHEN '中' THEN 2 ELSE 3 END,
+        a.stat_date DESC,
+        a.create_time DESC
+    </select>
+
+</mapper>

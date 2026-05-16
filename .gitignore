@@ -1,0 +1,15 @@
+.DS_Store
+.idea/
+target/
+
+src/main/resources/admin/admin/node_modules/
+src/main/resources/admin/admin/dist/
+target/classes/admin/admin/node_modules/
+target/classes/admin/admin/dist/
+
+*.log
+*.iml
+
+dashboard-*.png
+test-dashboard-*.png
+backup.sql
